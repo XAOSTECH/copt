@@ -74,9 +74,6 @@ on:
 permissions:
   contents: write
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 # Serialise runs on a ref so overlapping regenerations cannot race and double-commit.
 concurrency:
   group: tree-viz-${{ github.ref }}
@@ -102,7 +99,7 @@ jobs:
           token: ${{ steps.app_token.outputs.token }}
 
       - name: Setup bot identity
-        uses: XAOSTECH/dev-control/.github/actions/identity@b067f72ca7f849b734a45634f23581a739d5146f # v2.0.0
+        uses: XAOSTECH/dev-control/.github/actions/identity@824a7cebefde5f038e811c92249ada1748382bd1 # v2.0.0
         with:
           gpg-private-key: ${{ secrets['XB_GK'] }}
           gpg-passphrase: ${{ secrets['XB_GP'] }}
