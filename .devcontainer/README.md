@@ -42,7 +42,7 @@ This folder is generated from a base image. The usual flow is:
 - Build the base image in a parent folder
 - Then generate this image-based devcontainer using `--img`
 
-**Features:** FFmpeg (NVENC/NVDEC), NGINX-RTMP, SRT, ONNX Runtime GPU, YOLOv8
+**Features:** FFmpeg (NVENC/NVDEC), NGINX-RTMP, SRT, ONNX Runtime GPU, Ultralytics YOLO, TensorRT
 
 **Build source:** https://github.com/xaostech/dev-control/tree/main/.devcontainer/streaming
 
