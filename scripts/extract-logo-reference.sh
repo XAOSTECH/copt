@@ -22,10 +22,12 @@ OUTPUT="${COPT_CFG}/ugreen-logo-reference.png"
 
 # Colours
 C_GRN='\033[0;32m' C_YEL='\033[0;33m' C_RED='\033[0;31m' C_RST='\033[0m'
-ok()   { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
+ok() { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
 warn() { printf "${C_YEL}[!!]${C_RST}  %s\n" "$*"; }
-err()  { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
-die()  { err "$@"; exit 1; }
+err() { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
+die() {
+    err "$@"; exit 1
+}
 
 echo ""
 echo "  UGREEN Logo Reference Extractor"

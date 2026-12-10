@@ -51,11 +51,13 @@ set -euo pipefail
 
 # ── Colours ──────────────────────────────────────────────────────────────────
 C_GRN='\033[0;32m' C_YEL='\033[0;33m' C_RED='\033[0;31m' C_CYN='\033[0;36m' C_RST='\033[0m'
-ok()   { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
+ok() { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
 warn() { printf "${C_YEL}[!!]${C_RST}  %s\n" "$*"; }
-err()  { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
+err() { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
 info() { printf "[${C_CYN}INFO${C_RST}] %s\n" "$*"; }
-die()  { err "$@"; exit 1; }
+die() {
+    err "$@"; exit 1
+}
 
 # ── Config ────────────────────────────────────────────────────────────────────
 VID_PID="${COPT_USB_VID_PID:-3188:1000}"
@@ -81,7 +83,7 @@ USB_DISCONNECT_RE='Device.*disconnected|select timed out|Input/output error|No s
 # Start preview window if --preview flag was passed
 start_preview() {
     local preview_script=""
-    
+
     # Find copt-preview.sh in the same location as this script
     local script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -f "${script_dir}/copt-preview.sh" ]]; then
@@ -92,7 +94,7 @@ start_preview() {
         warn "copt-preview.sh not found - skipping preview"
         return 1
     fi
-    
+
     info "Starting preview window..."
     local preview_args=(start)
     if [[ -n "$PREVIEW_SOURCE" ]]; then
@@ -102,7 +104,7 @@ start_preview() {
     fi
     "$preview_script" "${preview_args[@]}" &>/dev/null &
     sleep 1
-    
+
     # Check if preview started successfully
     if "$preview_script" status &>/dev/null; then
         PREVIEW_PID=$(cat /tmp/copt-preview.pid 2>/dev/null || echo "")
@@ -128,7 +130,7 @@ stop_preview() {
 # Kill stale ffmpeg/ffplay/alsa processes that hold devices
 kill_stale_ffmpeg() {
     [[ "$KILL_STALE_FFMPEG" -eq 1 ]] || return 0
-    
+
     # Kill any ffmpeg process using the video device
     if pgrep -f "ffmpeg.*${VIDEO_DEV}" &>/dev/null; then
         warn "Found stale ffmpeg using ${VIDEO_DEV} — stopping"
@@ -136,7 +138,7 @@ kill_stale_ffmpeg() {
         sleep 0.5
         pkill -9 -f "ffmpeg.*${VIDEO_DEV}" 2>/dev/null || true
     fi
-    
+
     # Kill any orphaned ffmpeg processes (including root-owned)
     local orphaned_ffmpeg
     orphaned_ffmpeg=$(ps aux | grep -E '[f]fmpeg.*(/dev/video|hw:[0-9]|/tmp/copt)' | awk '{print $2}' || true)
@@ -146,13 +148,13 @@ kill_stale_ffmpeg() {
             kill -9 "$pid" 2>/dev/null || sudo kill -9 "$pid" 2>/dev/null || true
         done
     fi
-    
+
     # Kill any ffplay preview windows (may hold audio)
     if pgrep -f "ffplay" &>/dev/null; then
         warn "Killing stale ffplay preview processes"
         pkill -9 -f "ffplay" 2>/dev/null || true
     fi
-    
+
     # Kill any alsa/pulseaudio processes stuck on audio device
     if pgrep -f "alsa|pulseaudio" &>/dev/null; then
         warn "Clearing stuck audio daemon processes"
@@ -167,7 +169,7 @@ kill_stale_ffmpeg() {
             pulseaudio --daemonize 2>/dev/null || true
         fi
     fi
-    
+
     # Give devices time to fully release
     sleep 0.5
 }
@@ -180,7 +182,7 @@ disable_capture_services() {
         "ugreen-ffmpeg.service"
         "ugreen-monitor.service"
     )
-    
+
     for service in "${services[@]}"; do
         if systemctl is-active --quiet "$service" 2>/dev/null; then
             warn "Stopping and disabling ${service}"
@@ -214,28 +216,28 @@ kill_stale_relay() {
 
 start_relay() {
     local relay_script=""
-    
+
     # Only start relay if user requested HLS streaming (detected from --hls flag)
     [[ $STREAMING_HINT -eq 0 ]] && return 0
-    
+
     # Check if --hls was explicitly passed (not --rtmp)
     local has_hls=0
     for _a in "${FILTERED_ARGS[@]+"${FILTERED_ARGS[@]}"}"; do
         [[ "$_a" == "--hls" ]] && has_hls=1 && break
     done
     [[ $has_hls -eq 0 ]] && return 0
-    
+
     # If YouTube URL is set by parent script, use it
     local youtube_url="${COPT_HLS_URL:-${YT_HLS_URL:-}}"
-    
+
     if [[ -z "$youtube_url" ]]; then
         warn "YouTube HLS URL not available — relay will not start"
         return 0
     fi
-    
+
     # Kill any stale relay processes and clear upload log
     kill_stale_relay
-    
+
     # Find relay script using already-computed SCRIPT_DIR
     if [[ -f "${SCRIPT_DIR}/../scripts/hls-upload-relay.sh" ]]; then
         relay_script="${SCRIPT_DIR}/../scripts/hls-upload-relay.sh"
@@ -245,15 +247,15 @@ start_relay() {
         warn "HLS relay script not found (looked for ${SCRIPT_DIR}/../scripts/hls-upload-relay.sh) — uploads will be synchronous"
         return 0
     fi
-    
+
     [[ ! -x "$relay_script" ]] && chmod +x "$relay_script" 2>/dev/null
-    
+
     # Start relay in background
     mkdir -p /tmp/hls
     info "Starting HLS relay..."
     "$relay_script" --hls-dir /tmp/hls \
-                    --youtube-url "$youtube_url" \
-                    --segment-name stream &>/tmp/hls-relay.log &
+        --youtube-url "$youtube_url" \
+        --segment-name stream &>/tmp/hls-relay.log &
     RELAY_PID=$!
     ok "Relay started (PID: $RELAY_PID)"
 }
@@ -303,10 +305,12 @@ find_container() {
     for runtime in podman docker; do
         command -v "$runtime" &>/dev/null || continue
         cid=$("$runtime" ps \
-              --filter "ancestor=devcontrol/streaming:latest" \
-              --filter "status=running" \
-              --format "{{.ID}}" 2>/dev/null | head -1) || true
-        if [[ -n "$cid" ]]; then echo "$runtime:$cid"; return 0; fi
+            --filter "ancestor=devcontrol/streaming:latest" \
+            --filter "status=running" \
+            --format "{{.ID}}" 2>/dev/null | head -1) || true
+        if [[ -n "$cid" ]]; then
+            echo "$runtime:$cid"; return 0
+        fi
     done
     return 1
 }
@@ -322,22 +326,26 @@ find_video_device() {
     local vid="${1%%:*}" pid="${1##*:}" sys_dev
     for sys_dev in /sys/bus/usb/devices/*/; do
         local v p
-        v=$(cat "${sys_dev}idVendor"  2>/dev/null) || continue
+        v=$(cat "${sys_dev}idVendor" 2>/dev/null) || continue
         p=$(cat "${sys_dev}idProduct" 2>/dev/null) || continue
         if [[ "${v,,}" == "${vid,,}" && "${p,,}" == "${pid,,}" ]]; then
             local node
             node=$(find "$sys_dev" -maxdepth 6 -name "video[0-9]*" \
-                       -path "*/video4linux/*" 2>/dev/null \
-                   | head -1 | xargs -r basename)
-            if [[ -n "$node" && -e "/dev/$node" ]]; then echo "/dev/$node"; return 0; fi
+                -path "*/video4linux/*" 2>/dev/null \
+                | head -1 | xargs -r basename)
+            if [[ -n "$node" && -e "/dev/$node" ]]; then
+                echo "/dev/$node"; return 0
+            fi
         fi
     done
     # v4l2-ctl fallback
     if command -v v4l2-ctl &>/dev/null; then
         local node
         node=$(v4l2-ctl --list-devices 2>/dev/null \
-               | awk '/UGREEN|ITE|25173|'"${vid}"'/{f=1} f && /\/dev\/video/{print $1; exit}')
-        if [[ -n "$node" && -e "$node" ]]; then echo "$node"; return 0; fi
+            | awk '/UGREEN|ITE|25173|'"${vid}"'/{f=1} f && /\/dev\/video/{print $1; exit}')
+        if [[ -n "$node" && -e "$node" ]]; then
+            echo "$node"; return 0
+        fi
     fi
     return 1
 }
@@ -352,7 +360,8 @@ wait_for_device() {
             ok "${dev} ready after ${elapsed}s"
             return 0
         fi
-        sleep 2; elapsed=$((elapsed + 2))
+        sleep 2
+        elapsed=$((elapsed + 2))
     done
     err "${dev} did not reappear within ${timeout}s"; return 1
 }
@@ -408,7 +417,10 @@ done
 for _a in "${USER_ARGS[@]+"${USER_ARGS[@]}"}"; do
     if [[ "$_a" == "--help" || "$_a" == "-h" ]]; then
         exec bash "$(find /home/jnxlr/PRO/WEB/CST/copt/src /workspaces/CST/copt/src /workspaces/copt/src -name copt-worker.sh 2>/dev/null | head -1)" --help 2>/dev/null \
-            || { bash -n 2>/dev/null; echo "(worker not found — run from repo)"; exit 1; }
+            || {
+                bash -n 2>/dev/null
+                echo "(worker not found — run from repo)"; exit 1
+            }
     fi
 done
 
@@ -451,7 +463,9 @@ else
                 /workspaces/CST/copt/src/copt-worker.sh \
                 /workspaces/copt/src/copt-worker.sh
             do
-                [[ -f "$candidate" ]] && { HOST_SCRIPT="$candidate"; break; }
+                [[ -f "$candidate" ]] && {
+                    HOST_SCRIPT="$candidate"; break
+                }
             done
         fi
         [[ -f "$HOST_SCRIPT" ]] || die "copt-worker.sh not found. Try without --host flag."
@@ -498,7 +512,9 @@ else
                     /workspaces/CST/copt/src/copt-worker.sh \
                     /workspaces/copt/src/copt-worker.sh
                 do
-                    [[ -f "$candidate" ]] && { HOST_SCRIPT="$candidate"; break; }
+                    [[ -f "$candidate" ]] && {
+                        HOST_SCRIPT="$candidate"; break
+                    }
                 done
             fi
             [[ -f "$HOST_SCRIPT" ]] || die "copt-worker.sh not found on host and no container running."
@@ -546,9 +562,9 @@ if [[ -f "$CFG_ENV_FILE" ]]; then
     YT_HLS_URL=$(grep "^YT_HLS_URL=" "$CFG_ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' | xargs) || true
     if [[ -n "$YT_HLS_URL" ]]; then
         # Show URL with partial cid masking (first 8 chars + *)
-        url_display="${YT_HLS_URL%%=*}="  # base: ?cid=
-        cid_part="${YT_HLS_URL#*cid=}"     # everything after cid=
-        cid_key="${cid_part%&*}"            # just the cid value
+        url_display="${YT_HLS_URL%%=*}=" # base: ?cid=
+        cid_part="${YT_HLS_URL#*cid=}"   # everything after cid=
+        cid_key="${cid_part%&*}"         # just the cid value
         if [[ ${#cid_key} -gt 8 ]]; then
             url_display="${url_display}${cid_key:0:8}***"
         else
@@ -588,8 +604,8 @@ while true; do
         err "Max retries (${MAX_RETRIES}) reached — giving up."; exit 1
     fi
     [[ $retry_count -eq 1 ]] && ok "Attempt #${retry_count}" \
-                              || warn "Restart attempt #${retry_count}"
-    : > "$tmplog"
+        || warn "Restart attempt #${retry_count}"
+    : >"$tmplog"
 
     # Ensure no stale ffmpeg holds the device before starting
     kill_stale_ffmpeg
@@ -647,7 +663,7 @@ while true; do
             err "Check the output above for the root cause."
             exit 1
             ;;
-        130|143)
+        130 | 143)
             info "Interrupted by user — stopping."
             exit 0
             ;;

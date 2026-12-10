@@ -41,9 +41,9 @@ C_RED='\033[0;31m'
 C_CYN='\033[0;36m'
 C_RST='\033[0m'
 
-ok()   { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*" >&2; }
+ok() { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*" >&2; }
 warn() { printf "${C_YEL}[!!]${C_RST}  %s\n" "$*" >&2; }
-err()  { printf "${C_RED}[ERR]${C_RST} %s\n" "$*" >&2; }
+err() { printf "${C_RED}[ERR]${C_RST} %s\n" "$*" >&2; }
 info() { printf "[${C_CYN}INFO${C_RST}] %s\n" "$*" >&2; }
 
 # Parse arguments
@@ -59,16 +59,36 @@ OUTPUT_FILE=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --device)        DEVICE="$2"; shift 2 ;;
-        --resolution)    RESOLUTION="$2"; shift 2 ;;
-        --framerate)     FRAMERATE="$2"; shift 2 ;;
-        --duration)      DURATION="$2"; shift 2 ;;
-        --bitrate)       BITRATE="$2"; shift 2 ;;
-        --preset)        PRESET="$2"; shift 2 ;;
-        --timeout-frames) TIMEOUT_FRAMES="$2"; shift 2 ;;
-        --max-retries)   MAX_RETRIES="$2"; shift 2 ;;
-        -*)              err "Unknown option: $1"; exit 1 ;;
-        *)               OUTPUT_FILE="$1"; shift ;;
+        --device)
+            DEVICE="$2"; shift 2
+            ;;
+        --resolution)
+            RESOLUTION="$2"; shift 2
+            ;;
+        --framerate)
+            FRAMERATE="$2"; shift 2
+            ;;
+        --duration)
+            DURATION="$2"; shift 2
+            ;;
+        --bitrate)
+            BITRATE="$2"; shift 2
+            ;;
+        --preset)
+            PRESET="$2"; shift 2
+            ;;
+        --timeout-frames)
+            TIMEOUT_FRAMES="$2"; shift 2
+            ;;
+        --max-retries)
+            MAX_RETRIES="$2"; shift 2
+            ;;
+        -*)
+            err "Unknown option: $1"; exit 1
+            ;;
+        *)
+            OUTPUT_FILE="$1"; shift
+            ;;
     esac
 done
 
@@ -116,14 +136,14 @@ build_ffmpeg_cmd() {
 
     # Input options
     cmd+=(
-        -thread_queue_size 16        # OBS-style buffering
-        -rtbufsize 512M              # Large input buffer for USB reliability
-        -timeout 30000000            # 30s timeout for slow USB
-        -f v4l2                      # V4L2 input
-        -video_size "$RESOLUTION"    # Explicit resolution
-        -input_format nv12           # Explicit format (NV12)
-        -framerate "$FRAMERATE"      # Explicit framerate
-        -i "$DEVICE"                 # Input device
+        -thread_queue_size 16     # OBS-style buffering
+        -rtbufsize 512M           # Large input buffer for USB reliability
+        -timeout 30000000         # 30s timeout for slow USB
+        -f v4l2                   # V4L2 input
+        -video_size "$RESOLUTION" # Explicit resolution
+        -input_format nv12        # Explicit format (NV12)
+        -framerate "$FRAMERATE"   # Explicit framerate
+        -i "$DEVICE"              # Input device
     )
 
     # Duration
@@ -167,7 +187,7 @@ while true; do
     fi
 
     # Check if it was a device disconnect
-    if grep -q "Input/output error\|No such device\|Device disconnected\|select timed out" <<< "${cmd_output:-}" 2>/dev/null || [[ ${ret:-1} -ne 0 ]]; then
+    if grep -q "Input/output error\|No such device\|Device disconnected\|select timed out" <<<"${cmd_output:-}" 2>/dev/null || [[ ${ret:-1} -ne 0 ]]; then
         if [[ $MAX_RETRIES -gt 0 && $attempt -ge $MAX_RETRIES ]]; then
             err "Max retries ($MAX_RETRIES) reached. Giving up."
             exit 1

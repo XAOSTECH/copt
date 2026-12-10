@@ -80,9 +80,9 @@ detect_os() {
 check_installed() {
     if dkms status v4l2-p010 2>/dev/null | grep -q "installed"; then
         log_success "P010 kernel module is already installed"
-        v4l2-ctl -d /dev/video0 --list-formats-ext 2>/dev/null | grep -i p010 && \
-            log_success "P010 format recognised by v4l2" || \
-            log_warning "P010 module installed but not recognised - may need reboot"
+        v4l2-ctl -d /dev/video0 --list-formats-ext 2>/dev/null | grep -i p010 \
+            && log_success "P010 format recognised by v4l2" \
+            || log_warning "P010 module installed but not recognised - may need reboot"
         return 0
     else
         return 1
@@ -91,24 +91,24 @@ check_installed() {
 
 check_secure_boot() {
     local sb_status=""
-    
+
     # Try mokutil first
-    if command -v mokutil &> /dev/null; then
+    if command -v mokutil &>/dev/null; then
         sb_status=$(mokutil --sb-state 2>/dev/null || echo "")
         if echo "$sb_status" | grep -qi "SecureBoot enabled"; then
-            return 0  # Secure Boot is enabled
+            return 0 # Secure Boot is enabled
         elif echo "$sb_status" | grep -qi "SecureBoot disabled"; then
-            return 1  # Secure Boot is disabled
+            return 1 # Secure Boot is disabled
         fi
     fi
-    
+
     # Fallback: check EFI vars
-    if compgen -G "/sys/firmware/efi/efivars/SecureBoot-*" > /dev/null 2>&1 || \
-    compgen -G "/sys/firmware/efi/vars/SecureBoot-*"  > /dev/null 2>&1; then
-        return 0  # Likely enabled
+    if compgen -G "/sys/firmware/efi/efivars/SecureBoot-*" >/dev/null 2>&1 \
+        || compgen -G "/sys/firmware/efi/vars/SecureBoot-*" >/dev/null 2>&1; then
+        return 0 # Likely enabled
     fi
-    
-    return 1  # Assume disabled or not applicable
+
+    return 1 # Assume disabled or not applicable
 }
 
 warn_secure_boot() {
@@ -141,7 +141,7 @@ warn_secure_boot() {
 
 install_prerequisites() {
     log_info "Installing build prerequisites..."
-    apt-get update >> "$LOG_FILE" 2>&1
+    apt-get update >>"$LOG_FILE" 2>&1
     apt-get install -y --no-install-recommends \
         dkms \
         build-essential \
@@ -149,10 +149,10 @@ install_prerequisites() {
         wget \
         ca-certificates \
         linux-headers-"$(uname -r)" \
-        >> "$LOG_FILE" 2>&1 || {
-        log_error "Failed to install prerequisites"
-        return 1
-    }
+        >>"$LOG_FILE" 2>&1 || {
+            log_error "Failed to install prerequisites"
+            return 1
+        }
     log_success "Prerequisites installed"
     return 0
 }
@@ -170,14 +170,14 @@ install_dkms() {
     case "$os_type" in
         rpi)
             log_info "Running DKMS installer for Raspberry Pi OS..."
-            bash "$P010_DIR/dkms-installer.sh" 1 >> "$LOG_FILE" 2>&1 || {
+            bash "$P010_DIR/dkms-installer.sh" 1 >>"$LOG_FILE" 2>&1 || {
                 log_error "DKMS installation failed"
                 return 1
             }
             ;;
         ubuntu)
             log_info "Running DKMS installer for Debian/Ubuntu..."
-            bash "$P010_DIR/dkms-installer.sh" 2 >> "$LOG_FILE" 2>&1 || {
+            bash "$P010_DIR/dkms-installer.sh" 2 >>"$LOG_FILE" 2>&1 || {
                 log_error "DKMS installation failed"
                 return 1
             }
@@ -204,7 +204,7 @@ verify_installation() {
     log_success "P010 module installed via DKMS"
 
     # Try to detect with v4l2-ctl if available
-    if command -v v4l2-ctl &> /dev/null; then
+    if command -v v4l2-ctl &>/dev/null; then
         if v4l2-ctl -d /dev/video0 --list-formats-ext 2>/dev/null | grep -q -i "p010\|P010"; then
             log_success "P010 format detected in v4l2!"
             return 0
@@ -220,45 +220,45 @@ verify_installation() {
 
 uninstall_p010() {
     log_info "Uninstalling P010 kernel module..."
-    
+
     if ! dkms status v4l2-p010 2>/dev/null | grep -q "installed"; then
         log_warning "P010 module is not installed"
         return 0
     fi
-    
+
     # Unload the module if it's loaded
     if lsmod | grep -q uvcvideo; then
         log_info "Unloading uvcvideo module..."
-        modprobe -r uvcvideo >> "$LOG_FILE" 2>&1 || log_warning "Could not unload uvcvideo"
+        modprobe -r uvcvideo >>"$LOG_FILE" 2>&1 || log_warning "Could not unload uvcvideo"
     fi
-    
+
     # Remove from DKMS
     log_info "Removing P010 module from DKMS..."
-    dkms remove v4l2-p010/1.0 --all >> "$LOG_FILE" 2>&1 || {
+    dkms remove v4l2-p010/1.0 --all >>"$LOG_FILE" 2>&1 || {
         log_error "Failed to remove DKMS module"
         return 1
     }
-    
+
     # Rebuild module dependencies
     log_info "Rebuilding kernel module dependencies..."
-    depmod -a >> "$LOG_FILE" 2>&1
-    
+    depmod -a >>"$LOG_FILE" 2>&1
+
     # Reload original uvcvideo
     log_info "Loading original uvcvideo driver..."
-    modprobe uvcvideo >> "$LOG_FILE" 2>&1 || {
+    modprobe uvcvideo >>"$LOG_FILE" 2>&1 || {
         log_warning "Could not load uvcvideo - may need reboot"
     }
-    
+
     # Give it a moment to initialise
     sleep 2
-    
+
     # Verify device is back
     if v4l2-ctl --list-devices 2>/dev/null | grep -q "video"; then
         log_success "USB video device restored successfully!"
     else
         log_warning "No video devices found - reboot may be required"
     fi
-    
+
     log_success "P010 module uninstalled"
     log_info "Run 'v4l2-ctl --list-devices' to verify your device"
     return 0
@@ -355,7 +355,7 @@ main() {
             show_usage
             exit 0
             ;;
-        rpi|ubuntu|auto)
+        rpi | ubuntu | auto)
             if check_installed; then
                 log_info "P010 already installed, skipping installation"
                 verify_installation

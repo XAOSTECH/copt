@@ -48,7 +48,9 @@ detect_usb_capture_device() {
     local n=1
     while [[ -e "/dev/usb-video-capture${n}" ]]; do
         local link_target real_dev real_vid real_pid
-        link_target=$(readlink -f "/dev/usb-video-capture${n}" 2>/dev/null) || { n=$((n+1)); continue; }
+        link_target=$(readlink -f "/dev/usb-video-capture${n}" 2>/dev/null) || {
+            n=$((n + 1)); continue
+        }
         real_dev=$(basename "$link_target")
         real_vid=$(cat "/sys/class/video4linux/${real_dev}/device/../../../idVendor" 2>/dev/null | tr -d '\n')
         real_pid=$(cat "/sys/class/video4linux/${real_dev}/device/../../../idProduct" 2>/dev/null | tr -d '\n')
@@ -57,7 +59,7 @@ detect_usb_capture_device() {
             ok "USB capture device → ${COPT_USB_DEVICE} (udev symlink)"
             return 0
         fi
-        n=$((n+1))
+        n=$((n + 1))
     done
 
     # Try to match VID:PID via udev / sysfs
@@ -133,20 +135,23 @@ wait_usb_device_ready() {
     while [[ $elapsed -lt $timeout ]]; do
         # 1. Device node must exist
         if [[ ! -e "$dev" ]]; then
-            sleep 1; elapsed=$((elapsed + 1)); continue
+            sleep 1
+            elapsed=$((elapsed + 1)); continue
         fi
 
         # 2. If we have a VID:PID, confirm the USB bus enumeration
         if [[ -n "$vid_pid" ]]; then
             if ! lsusb 2>/dev/null | grep -qi "$vid_pid"; then
-                sleep 1; elapsed=$((elapsed + 1)); continue
+                sleep 1
+                elapsed=$((elapsed + 1)); continue
             fi
         fi
 
         # 3. Attempt a v4l2 capability probe to ensure the driver is settled
         if command -v v4l2-ctl &>/dev/null; then
             if ! v4l2-ctl --device="$dev" --info &>/dev/null; then
-                sleep 1; elapsed=$((elapsed + 1)); continue
+                sleep 1
+                elapsed=$((elapsed + 1)); continue
             fi
         fi
 
@@ -198,7 +203,7 @@ run_with_usb_reconnect() {
         fi
 
         # Truncate the log for this run
-        : > "$tmplog"
+        : >"$tmplog"
 
         # Run FFmpeg; stderr goes to both the terminal and the temp log
         set +e
@@ -220,12 +225,12 @@ run_with_usb_reconnect() {
             info "Hardware tip: replace USB-C cable / try USB 3.0 back port / update BIOS."
 
             if wait_usb_device_ready \
-                    "${COPT_USB_DEVICE:-/dev/video0}" \
-                    "${COPT_USB_VID_PID:-}" \
-                    "${COPT_USB_RECONNECT_TIMEOUT:-120}"; then
+                "${COPT_USB_DEVICE:-/dev/video0}" \
+                "${COPT_USB_VID_PID:-}" \
+                "${COPT_USB_RECONNECT_TIMEOUT:-120}"; then
                 info "Waiting ${reconnect_delay}s before restarting capture…"
                 sleep "$reconnect_delay"
-                continue   # restart the while loop → re-invoke FFmpeg
+                continue # restart the while loop → re-invoke FFmpeg
             else
                 err "Device did not come back — aborting."
                 rm -f "$tmplog"

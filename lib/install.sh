@@ -12,9 +12,9 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 
 C_GRN='\033[0;32m' C_YEL='\033[0;33m' C_RED='\033[0;31m' C_CYN='\033[0;36m' C_RST='\033[0m'
-ok()   { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
+ok() { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
 warn() { printf "${C_YEL}[!!]${C_RST}  %s\n" "$*"; }
-err()  { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
+err() { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
 info() { printf "[${C_CYN}INFO${C_RST}] %s\n" "$*"; }
 
 # Parse args
@@ -23,10 +23,14 @@ CHECK_ONLY=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --install) INSTALL_MISSING=1; shift ;;
-        --check)   CHECK_ONLY=1; shift ;;
-        --help|-h)
-            cat << 'EOF'
+        --install)
+            INSTALL_MISSING=1; shift
+            ;;
+        --check)
+            CHECK_ONLY=1; shift
+            ;;
+        --help | -h)
+            cat <<'EOF'
 copt installer — Install binaries and verify dependencies
 
 USAGE:
@@ -73,7 +77,7 @@ check_dependencies() {
     if command -v ffmpeg &>/dev/null; then
         ffmpeg_ver=$(ffmpeg -version 2>/dev/null | head -1 | awk '{print $3}')
         ok "FFmpeg: $ffmpeg_ver"
-        
+
         # Check KMS grab support
         if ffmpeg -hide_banner -formats 2>/dev/null | grep -q kmsgrab; then
             ok "  ↳ KMS grab: YES"
@@ -81,7 +85,7 @@ check_dependencies() {
             err "  ↳ KMS grab: NO (required for Wayland capture)"
             missing_required=$((missing_required + 1))
         fi
-        
+
         # Check for hardware encoders
         has_encoder=0
         if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q "h264_nvenc\|h264_vaapi\|libx264"; then
@@ -113,7 +117,7 @@ check_dependencies() {
     fi
 
     echo ""
-    
+
     # Summary
     if [[ $missing_required -eq 0 ]]; then
         ok "All required dependencies satisfied!"
@@ -121,16 +125,16 @@ check_dependencies() {
         err "$missing_required required dependencies missing"
         return 1
     fi
-    
+
     if [[ $missing_optional -gt 0 ]]; then
         warn "$missing_optional optional dependencies missing"
     fi
-    
+
     # Install missing packages if requested
     if [[ ${#packages_needed[@]} -gt 0 ]] && [[ $INSTALL_MISSING -eq 1 ]]; then
         echo ""
         info "Installing missing packages: ${packages_needed[*]}"
-        
+
         if command -v apt-get &>/dev/null; then
             apt-get update -qq
             apt-get install -y "${packages_needed[@]}"
@@ -148,7 +152,7 @@ check_dependencies() {
         echo ""
         info "To install missing packages, run: sudo bash install.sh --install"
     fi
-    
+
     return 0
 }
 

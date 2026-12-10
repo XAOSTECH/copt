@@ -29,7 +29,7 @@ MAX_FAILURES=10
 
 # Trap cleanup on signal
 cleanup() {
-    echo "[$(date)] Relay shutting down gracefully..." >> "$LOG_FILE"
+    echo "[$(date)] Relay shutting down gracefully..." >>"$LOG_FILE"
     exit 0
 }
 trap cleanup INT TERM
@@ -37,15 +37,27 @@ trap cleanup INT TERM
 # Parse arguments
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --hls-dir) HLS_DIR="$2"; shift 2 ;;
-        --youtube-url) YOUTUBE_URL="$2"; shift 2 ;;
-        --segment-name) SEGMENT_NAME="$2"; shift 2 ;;
-        *) echo "Unknown option: $1"; exit 1 ;;
+        --hls-dir)
+            HLS_DIR="$2"; shift 2
+            ;;
+        --youtube-url)
+            YOUTUBE_URL="$2"; shift 2
+            ;;
+        --segment-name)
+            SEGMENT_NAME="$2"; shift 2
+            ;;
+        *)
+            echo "Unknown option: $1"; exit 1
+            ;;
     esac
 done
 
-[[ -z "$HLS_DIR" ]] && { echo "Error: --hls-dir required" | tee -a "$LOG_FILE"; exit 1; }
-[[ -z "$YOUTUBE_URL" ]] && { echo "Error: --youtube-url required" | tee -a "$LOG_FILE"; exit 1; }
+[[ -z "$HLS_DIR" ]] && {
+    echo "Error: --hls-dir required" | tee -a "$LOG_FILE"; exit 1
+}
+[[ -z "$YOUTUBE_URL" ]] && {
+    echo "Error: --youtube-url required" | tee -a "$LOG_FILE"; exit 1
+}
 
 # Initialise — wipe HLS dir so FFmpeg and relay always start in sync.
 # Stale .ts files from a previous run confuse YouTube: it gets a playlist referencing segment N+M but the connection already closed at segment N.
@@ -53,7 +65,7 @@ mkdir -p "$HLS_DIR"
 rm -f "$HLS_DIR"/*.ts "$HLS_DIR"/*.m3u8 2>/dev/null || true
 
 # Clear uploaded segments tracking log
-> "$UPLOADED_SEGMENTS_FILE"
+>"$UPLOADED_SEGMENTS_FILE"
 
 # Obfuscate URL for logging - show first 8 chars of cid key
 url_display="${YOUTUBE_URL%%=*}="
@@ -72,34 +84,34 @@ rest="${YOUTUBE_URL#*cid=*&}"
     echo "  HLS dir: $HLS_DIR"
     echo "  YouTube URL: ${url_display}"
     echo ""
-} >> "$LOG_FILE"
+} >>"$LOG_FILE"
 
 # Upload function with persistent connection and error tracking
 upload_segment() {
     local segment="$1"
-    local remote_path="${segment##*/}"  # just filename
-    
+    local remote_path="${segment##*/}" # just filename
+
     if ! grep -Fxq "$segment" "$UPLOADED_SEGMENTS_FILE" 2>/dev/null; then
-        echo "[$(date)] Uploading: $remote_path" >> "$LOG_FILE"
-        
+        echo "[$(date)] Uploading: $remote_path" >>"$LOG_FILE"
+
         # Use --tcp-nodelay for persistent connection, --keepalive-time to reuse
         # Append filename directly (URL ends with parameter name like "file=")
         if curl --connect-timeout 10 \
-                --max-time "$UPLOAD_TIMEOUT" \
-                --tcp-nodelay \
-                --keepalive-time 60 \
-                -T "$segment" \
-                "${YOUTUBE_URL}$(basename "$segment")" \
-                >> "$LOG_FILE" 2>&1; then
-            echo "$segment" >> "$UPLOADED_SEGMENTS_FILE"
-            echo "[$(date)] ✓ Uploaded: $remote_path" >> "$LOG_FILE"
-            UPLOAD_FAILURES=0  # Reset failure counter on success
+            --max-time "$UPLOAD_TIMEOUT" \
+            --tcp-nodelay \
+            --keepalive-time 60 \
+            -T "$segment" \
+            "${YOUTUBE_URL}$(basename "$segment")" \
+            >>"$LOG_FILE" 2>&1; then
+            echo "$segment" >>"$UPLOADED_SEGMENTS_FILE"
+            echo "[$(date)] ✓ Uploaded: $remote_path" >>"$LOG_FILE"
+            UPLOAD_FAILURES=0 # Reset failure counter on success
         else
             UPLOAD_FAILURES=$((UPLOAD_FAILURES + 1))
-            echo "[$(date)] ✗ Upload failed (attempt $UPLOAD_FAILURES/$MAX_FAILURES): $remote_path" >> "$LOG_FILE"
-            
+            echo "[$(date)] ✗ Upload failed (attempt $UPLOAD_FAILURES/$MAX_FAILURES): $remote_path" >>"$LOG_FILE"
+
             if [[ $UPLOAD_FAILURES -ge $MAX_FAILURES ]]; then
-                echo "[$(date)] ERROR: Too many upload failures ($UPLOAD_FAILURES) — stopping relay" >> "$LOG_FILE"
+                echo "[$(date)] ERROR: Too many upload failures ($UPLOAD_FAILURES) — stopping relay" >>"$LOG_FILE"
                 exit 1
             fi
         fi
@@ -119,23 +131,23 @@ upload_playlist() {
                     break
                 fi
             fi
-        done < "$m3u8"
-        
+        done <"$m3u8"
+
         if ! $all_segments_exist; then
             # Playlist references missing segments - skip this upload
             return
         fi
-        
-        echo "[$(date)] Uploading playlist: ${SEGMENT_NAME}.m3u8" >> "$LOG_FILE"
+
+        echo "[$(date)] Uploading playlist: ${SEGMENT_NAME}.m3u8" >>"$LOG_FILE"
         if curl --connect-timeout 10 \
-                --max-time 10 \
-                --tcp-nodelay \
-                -T "$m3u8" \
-                "${YOUTUBE_URL}${SEGMENT_NAME}.m3u8" \
-                >> "$LOG_FILE" 2>&1; then
-            echo "[$(date)] ✓ Playlist uploaded" >> "$LOG_FILE"
+            --max-time 10 \
+            --tcp-nodelay \
+            -T "$m3u8" \
+            "${YOUTUBE_URL}${SEGMENT_NAME}.m3u8" \
+            >>"$LOG_FILE" 2>&1; then
+            echo "[$(date)] ✓ Playlist uploaded" >>"$LOG_FILE"
         else
-            echo "[$(date)] ⚠ Playlist upload failed" >> "$LOG_FILE"
+            echo "[$(date)] ⚠ Playlist upload failed" >>"$LOG_FILE"
         fi
     fi
 }
@@ -150,13 +162,13 @@ while true; do
             upload_segment "$segment"
         fi
     done
-    
+
     # Check playlist every 3 seconds regardless of segment uploads
     current_time=$(date +%s)
-    if (( current_time - last_playlist_upload >= 3 )); then
+    if ((current_time - last_playlist_upload >= 3)); then
         upload_playlist
         last_playlist_upload=$current_time
     fi
-    
+
     sleep 0.5
 done

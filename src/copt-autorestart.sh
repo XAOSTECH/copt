@@ -15,9 +15,9 @@ set -euo pipefail
 
 # Colours for logging
 C_GRN='\033[0;32m' C_YEL='\033[0;33m' C_RED='\033[0;31m' C_RST='\033[0m'
-ok()   { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
+ok() { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
 warn() { printf "${C_YEL}[!!]${C_RST}  %s\n" "$*"; }
-err()  { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
+err() { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; }
 info() { printf "[INFO]  %s\n" "$*"; }
 
 # Check for root privileges early
@@ -28,10 +28,10 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 # Configuration
-readonly MAX_RETRIES="${COPT_MAX_RETRIES:-0}"        # 0 = infinite
-readonly RESTART_DELAY="${COPT_RESTART_DELAY:-5}"   # seconds between restarts
-readonly USB_AWARE="${COPT_USB_AUTORESTART:-1}"     # 1 = log USB disconnect patterns
-readonly USB_VID_PID="${COPT_USB_VID_PID:-3188:1000}"  # USB device to watch for (UGREEN 25173)
+readonly MAX_RETRIES="${COPT_MAX_RETRIES:-0}"         # 0 = infinite
+readonly RESTART_DELAY="${COPT_RESTART_DELAY:-5}"     # seconds between restarts
+readonly USB_AWARE="${COPT_USB_AUTORESTART:-1}"       # 1 = log USB disconnect patterns
+readonly USB_VID_PID="${COPT_USB_VID_PID:-3188:1000}" # USB device to watch for (UGREEN 25173)
 # Use /var/log if writable (system install) or /tmp with unique name
 if [[ -w /var/log ]]; then
     readonly LOG_FILE="${COPT_LOG_FILE:-/var/log/copt-autorestart.log}"
@@ -49,7 +49,7 @@ if [[ -z "$COPT_BIN" ]]; then
     # Check multiple locations in order
     script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
     copt_root=$(dirname "$script_dir")
-    
+
     if [[ -x "/usr/local/bin/copt" ]]; then
         COPT_BIN="/usr/local/bin/copt"
     elif [[ -x "${copt_root}/src/copt.sh" ]]; then
@@ -94,22 +94,22 @@ trap 'info "Shutting down auto-restart wrapper..."; exit 0' SIGINT SIGTERM
 # Main restart loop
 while true; do
     retry_count=$((retry_count + 1))
-    
+
     # Check max retries
     if [[ $MAX_RETRIES -gt 0 && $retry_count -gt $MAX_RETRIES ]]; then
         err "Max retries ($MAX_RETRIES) reached. Giving up."
         exit 1
     fi
-    
+
     # Log attempt
-    echo "==================== Attempt #${retry_count} at $(date) ====================" >> "$LOG_FILE"
-    
+    echo "==================== Attempt #${retry_count} at $(date) ====================" >>"$LOG_FILE"
+
     if [[ $retry_count -eq 1 ]]; then
         ok "Starting copt (attempt #${retry_count})"
     else
         warn "Restarting copt (attempt #${retry_count})"
     fi
-    
+
     # Run copt; stdout+stderr go to terminal AND the log file
     set +e
     "$COPT_BIN" "$@" 2>&1 | tee -a "$LOG_FILE"
@@ -135,16 +135,17 @@ while true; do
         while [[ $usb_elapsed -lt 120 ]]; do
             if lsusb 2>/dev/null | grep -qi "$USB_VID_PID"; then
                 ok "USB device ${USB_VID_PID} found on bus — proceeding to restart"
-                sleep 3   # settle delay
+                sleep 3 # settle delay
                 break
             fi
-            sleep 2; usb_elapsed=$((usb_elapsed + 2))
+            sleep 2
+            usb_elapsed=$((usb_elapsed + 2))
         done
         if [[ $usb_elapsed -ge 120 ]]; then
             err "USB device ${USB_VID_PID} did not reappear in 120s"
         fi
     fi
-    
+
     # Analyse exit code
     case $exit_code in
         0)
@@ -179,7 +180,7 @@ while true; do
             warn "copt crashed with exit code: $exit_code"
             ;;
     esac
-    
+
     # Wait before restart
     info "Waiting ${RESTART_DELAY} seconds before restart..."
     sleep "$RESTART_DELAY"

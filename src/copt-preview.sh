@@ -182,7 +182,7 @@ start_preview() {
     else
         ffplay_opts+=(-window_title "copt preview — $PREVIEW_DEVICE")
     fi
-    
+
     if [[ "$PREVIEW_FULLSCREEN" -eq 1 ]]; then
         ffplay_opts+=(-fs)
     else
@@ -204,23 +204,23 @@ start_preview() {
 
     # Launch in background
     info "Command: ffplay ${ffplay_opts[*]}"
-    
+
     # Ensure display environment is set
     export DISPLAY="${DISPLAY:-:0}"
     export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
-    
+
     # SDL video driver selection (Wayland first, then X11)
     if [[ -n "${WAYLAND_DISPLAY}" ]] && [[ -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]]; then
         export SDL_VIDEODRIVER=wayland
     else
         export SDL_VIDEODRIVER=x11
     fi
-    
+
     # SDL hints for ffplay window behaviour
     export SDL_VIDEO_ALLOW_SCREENSAVER=1
-    
+
     info "Using SDL_VIDEODRIVER=${SDL_VIDEODRIVER}"
-    
+
     # Run with display server access (redirect stdin to prevent blocking)
     ffplay "${ffplay_opts[@]}" </dev/null &>/tmp/copt-preview.log &
     local pid=$!
@@ -230,11 +230,11 @@ start_preview() {
 
     # Check if still running
     if kill -0 "$pid" 2>/dev/null; then
-        echo "$pid" > "$PID_FILE"
+        echo "$pid" >"$PID_FILE"
         ok "Preview started (PID: $pid)"
         info "Press 'q' or ESC in preview window to close"
         info "Or run: copt-preview stop"
-        
+
         # Wait and verify process is stable and window actually opened
         local check_count=0
         local window_id=""
@@ -246,20 +246,20 @@ start_preview() {
                 cat /tmp/copt-preview.log
                 die "Preview exited immediately. Check log above"
             fi
-            
+
             # Try to find the window (X11 or Wayland)
             if command -v xdotool &>/dev/null; then
                 window_id=$(xdotool search --pid "$pid" 2>/dev/null | head -1 || true)
             fi
-            
+
             if [[ -n "$window_id" ]]; then
                 ok "Preview window confirmed (Window ID: $window_id)"
                 return 0
             fi
-            
+
             ((check_count++))
         done
-        
+
         # Process still alive but couldn't confirm window - warn but continue
         if kill -0 "$pid" 2>/dev/null; then
             warn "Preview process running but couldn't confirm window opened"
@@ -280,7 +280,7 @@ stop_preview() {
     local pid
     pid=$(cat "$PID_FILE")
     info "Stopping preview (PID: $pid)"
-    
+
     if kill "$pid" 2>/dev/null; then
         # Wait for graceful shutdown
         local count=0
@@ -317,7 +317,7 @@ show_status() {
         else
             info "Device: $PREVIEW_DEVICE"
         fi
-        
+
         # Show process info
         if ps -p "$pid" -o comm=,args= 2>/dev/null | grep -q ffplay; then
             info "Process: $(ps -p "$pid" -o args= 2>/dev/null | head -c 80)"
@@ -388,7 +388,7 @@ main() {
         status)
             show_status
             ;;
-        --help|-h)
+        --help | -h)
             usage
             exit 0
             ;;
