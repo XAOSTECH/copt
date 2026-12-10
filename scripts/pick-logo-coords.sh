@@ -18,9 +18,11 @@ DEVICE="${1:-/dev/usb-video-capture1}"
 
 # Colours
 C_GRN='\033[0;32m' C_CYN='\033[0;36m' C_RED='\033[0;31m' C_RST='\033[0m'
-ok()   { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
+ok() { printf "${C_GRN}[OK]${C_RST}  %s\n" "$*"; }
 info() { printf "[${C_CYN}INFO${C_RST}] %s\n" "$*"; }
-die()  { printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; exit 1; }
+die() {
+    printf "${C_RED}[ERR]${C_RST} %s\n" "$*"; exit 1
+}
 
 echo ""
 echo "  UGREEN Logo Region Selector"
@@ -46,28 +48,28 @@ if [[ "$choice" =~ ^[Yy]$ ]]; then
     info "2. Click and drag in the ffplay window to select logo region"
     info "3. Selection tool will capture the rectangle"
     echo ""
-    
+
     # Launch preview in background
     ffplay -noborder -autoexit -x 1280 -y 720 \
         -f v4l2 -input_format yuv420p -video_size 3840x2160 -framerate 30 \
         -i "$DEVICE" &>/dev/null &
     FF_PID=$!
-    
-    sleep 2  # Let preview initialise
-    
+
+    sleep 2 # Let preview initialise
+
     info "Preview running (PID: ${FF_PID})"
     info "Use slop to select the logo rectangle..."
-    
+
     # Capture selection
     if RECT=$(slop -f "%x:%y:%w:%h" 2>/dev/null); then
         kill "$FF_PID" 2>/dev/null || true
         wait "$FF_PID" 2>/dev/null || true
-        
+
         X=$(echo "$RECT" | cut -d: -f1)
         Y=$(echo "$RECT" | cut -d: -f2)
         W=$(echo "$RECT" | cut -d: -f3)
         H=$(echo "$RECT" | cut -d: -f4)
-        
+
         # Scale from preview (1280x720) to native (3840x2160) — 3x multiplier
         X=$((X * 3))
         Y=$((Y * 3))

@@ -55,7 +55,7 @@ if [[ -f "${COPT_CFG}/.env" ]]; then
         set +a
         if [[ -n "${YT_HLS_URL:-}" ]]; then
             # Obfuscate stream key (cid parameter) - show base URL + first 8 chars of key
-            url_display="${YT_HLS_URL%%=*}="  # base part up to cid=
+            url_display="${YT_HLS_URL%%=*}=" # base part up to cid=
             cid_part="${YT_HLS_URL#*cid=}"
             cid_key="${cid_part%&*}"
             if [[ ${#cid_key} -gt 8 ]]; then
@@ -128,7 +128,7 @@ load_env_file() {
         ".env"
         "${HOME}/.copt.env"
     )
-    
+
     for env_file in "${env_candidates[@]}"; do
         if [[ -f "$env_file" ]]; then
             info "Loading environment: $env_file"
@@ -136,7 +136,7 @@ load_env_file() {
             set -a
             source "$env_file"
             set +a
-            
+
             # If YT_API_KEY is set but COPT_YOUTUBE_KEY isn't, use YT_API_KEY
             if [[ -n "${YT_API_KEY:-}" ]] && [[ -z "${COPT_YOUTUBE_KEY:-}" ]]; then
                 COPT_YOUTUBE_KEY="$YT_API_KEY"
@@ -234,54 +234,124 @@ EOF
 parse_args() {
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            -d|--dri-device)   COPT_DRI_DEVICE="$2"; shift 2 ;;
-            -W|--screen-width) COPT_SCREEN_W="$2"; shift 2 ;;
-            -H|--screen-height)COPT_SCREEN_H="$2"; shift 2 ;;
-            -w|--out-width)    COPT_OUT_W="$2"; shift 2 ;;
-            -h|--out-height)   COPT_OUT_H="$2"; shift 2 ;;
-            --crop-x)          COPT_CROP_X="$2"; shift 2 ;;
-            --crop-y)          COPT_CROP_Y="$2"; shift 2 ;;
-            --crop-w)          COPT_CROP_W="$2"; shift 2 ;;
-            --crop-h)          COPT_CROP_H="$2"; shift 2 ;;
-            -r|--framerate)    COPT_FRAMERATE="$2"; shift 2 ;;
-            -t|--duration)     COPT_DURATION="$2"; shift 2 ;;
-            -e|--encoder)      COPT_ENCODER="$2"; shift 2 ;;
-            -q|--quality)      COPT_QUALITY="$2"; shift 2 ;;
-            -p|--pix-fmt)      COPT_PIXEL_FMT="$2"; shift 2 ;;
-            -a|--audio-device) COPT_AUDIO_DEVICE="$2"; shift 2 ;;
-            -A|--no-audio)     COPT_AUDIO=0; shift ;;
-            --audio-codec)     COPT_AUDIO_CODEC="$2"; shift 2 ;;
-            -o|--output)       COPT_OUTPUT="$2"; shift 2 ;;
-            -y|--youtube-key)  COPT_YOUTUBE_KEY="$2"; shift 2 ;;
-            --rtmp)            COPT_STREAM_TYPE="rtmp"; shift ;;
-            --hls)             COPT_STREAM_TYPE="hls"; shift ;;
-            --rtmp-url)        COPT_RTMP_URL="$2"; shift 2 ;;
-            --hls-url)         COPT_HLS_URL="$2"; shift 2 ;;
-            --stream-name)        COPT_STREAM_NAME="$2"; shift 2 ;;
-            --profile)            COPT_PROFILE="$2"; shift 2 ;;
-            -c|--config)          COPT_CONFIG="$2"; shift 2 ;;
+            -d | --dri-device)
+                COPT_DRI_DEVICE="$2"; shift 2
+                ;;
+            -W | --screen-width)
+                COPT_SCREEN_W="$2"; shift 2
+                ;;
+            -H | --screen-height)
+                COPT_SCREEN_H="$2"; shift 2
+                ;;
+            -w | --out-width)
+                COPT_OUT_W="$2"; shift 2
+                ;;
+            -h | --out-height)
+                COPT_OUT_H="$2"; shift 2
+                ;;
+            --crop-x)
+                COPT_CROP_X="$2"; shift 2
+                ;;
+            --crop-y)
+                COPT_CROP_Y="$2"; shift 2
+                ;;
+            --crop-w)
+                COPT_CROP_W="$2"; shift 2
+                ;;
+            --crop-h)
+                COPT_CROP_H="$2"; shift 2
+                ;;
+            -r | --framerate)
+                COPT_FRAMERATE="$2"; shift 2
+                ;;
+            -t | --duration)
+                COPT_DURATION="$2"; shift 2
+                ;;
+            -e | --encoder)
+                COPT_ENCODER="$2"; shift 2
+                ;;
+            -q | --quality)
+                COPT_QUALITY="$2"; shift 2
+                ;;
+            -p | --pix-fmt)
+                COPT_PIXEL_FMT="$2"; shift 2
+                ;;
+            -a | --audio-device)
+                COPT_AUDIO_DEVICE="$2"; shift 2
+                ;;
+            -A | --no-audio)
+                COPT_AUDIO=0; shift
+                ;;
+            --audio-codec)
+                COPT_AUDIO_CODEC="$2"; shift 2
+                ;;
+            -o | --output)
+                COPT_OUTPUT="$2"; shift 2
+                ;;
+            -y | --youtube-key)
+                COPT_YOUTUBE_KEY="$2"; shift 2
+                ;;
+            --rtmp)
+                COPT_STREAM_TYPE="rtmp"; shift
+                ;;
+            --hls)
+                COPT_STREAM_TYPE="hls"; shift
+                ;;
+            --rtmp-url)
+                COPT_RTMP_URL="$2"; shift 2
+                ;;
+            --hls-url)
+                COPT_HLS_URL="$2"; shift 2
+                ;;
+            --stream-name)
+                COPT_STREAM_NAME="$2"; shift 2
+                ;;
+            --profile)
+                COPT_PROFILE="$2"; shift 2
+                ;;
+            -c | --config)
+                COPT_CONFIG="$2"; shift 2
+                ;;
             # USB capture options
-            --capture-mode)       COPT_CAPTURE_MODE="$2"; shift 2 ;;
-            --usb-device)         COPT_USB_DEVICE="$2"; shift 2 ;;
-            --usb-vid-pid)        COPT_USB_VID_PID="$2"; shift 2 ;;
-            --input-format)       COPT_USB_INPUT_FORMAT="$2"; shift 2 ;;
+            --capture-mode)
+                COPT_CAPTURE_MODE="$2"; shift 2
+                ;;
+            --usb-device)
+                COPT_USB_DEVICE="$2"; shift 2
+                ;;
+            --usb-vid-pid)
+                COPT_USB_VID_PID="$2"; shift 2
+                ;;
+            --input-format)
+                COPT_USB_INPUT_FORMAT="$2"; shift 2
+                ;;
             --input-size)
                 COPT_USB_INPUT_W="${2%%x*}"
                 COPT_USB_INPUT_H="${2##*x}"
                 shift 2
                 ;;
-            --usb-reconnect)      COPT_USB_RECONNECT=1; shift ;;
-            --no-usb-reconnect)   COPT_USB_RECONNECT=0; shift ;;
-            --probe)              probe_system ;;
-            --dry-run)            DRY_RUN=1; shift ;;
-            --version)            echo "copt v${COPT_VERSION}"; exit 0 ;;
-            --help)               usage ;;
+            --usb-reconnect)
+                COPT_USB_RECONNECT=1; shift
+                ;;
+            --no-usb-reconnect)
+                COPT_USB_RECONNECT=0; shift
+                ;;
+            --probe) probe_system ;;
+            --dry-run)
+                DRY_RUN=1; shift
+                ;;
+            --version)
+                echo "copt v${COPT_VERSION}"; exit 0
+                ;;
+            --help) usage ;;
             # Relay flags are handled by copt.sh (launcher); ignore here
-            --skip-relay|--no-relay) shift ;;
+            --skip-relay | --no-relay) shift ;;
             # Host/preview flags are handled by copt.sh; ignore here
-            --host|--preview)     shift ;;
-            -*)                   die "Unknown option: $1  (try --help)" ;;
-            *)                    COPT_OUTPUT="$1"; shift ;;   # positional = output
+            --host | --preview) shift ;;
+            -*) die "Unknown option: $1  (try --help)" ;;
+            *)
+                COPT_OUTPUT="$1"; shift
+                ;; # positional = output
         esac
     done
 }
@@ -310,7 +380,7 @@ main() {
 
     load_env_file
     load_config
-    
+
     # Parse args once to extract --profile before load_profile is called.
     # Must use index arithmetic — shift/for-loop combination incorrectly shifts $1 (not the loop cursor) so "$1" ends up pointing at the wrong arg.
     info "copt.sh called with args: $*"
@@ -327,7 +397,7 @@ main() {
         fi
     done
     [[ -n "${COPT_PROFILE:-}" ]] || warn "No --profile found in args, COPT_PROFILE='${COPT_PROFILE:-}'"
-    
+
     load_profile
     parse_args "$@"
 
@@ -417,7 +487,7 @@ Then log out and log back in for group changes to take effect."
         local has_duration=0
         for i in "${!test_cmd[@]}"; do
             if [[ "${test_cmd[$i]}" == "-t" ]]; then
-                test_cmd[i+1]="5"
+                test_cmd[i + 1]="5"
                 has_duration=1
                 break
             fi
@@ -426,12 +496,12 @@ Then log out and log back in for group changes to take effect."
         if [[ $has_duration -eq 0 ]]; then
             local last_input_idx=0
             for i in "${!test_cmd[@]}"; do
-                [[ "${test_cmd[$i]}" == "-i" ]] && last_input_idx=$((i+2))
+                [[ "${test_cmd[$i]}" == "-i" ]] && last_input_idx=$((i + 2))
             done
             test_cmd=("${test_cmd[@]:0:$last_input_idx}" "-t" "5" "${test_cmd[@]:$last_input_idx}")
         fi
         # For streaming, ensure output goes to /tmp
-        [[ "${COPT_IS_STREAMING:-0}" -eq 1 ]] && test_cmd[${#test_cmd[@]}-1]="${COPT_OUTPUT}"
+        [[ "${COPT_IS_STREAMING:-0}" -eq 1 ]] && test_cmd[${#test_cmd[@]} - 1]="${COPT_OUTPUT}"
     fi
 
     # Print the command (test_cmd for dry-run, FFMPEG_CMD otherwise)
@@ -453,13 +523,13 @@ Then log out and log back in for group changes to take effect."
         echo ""
         info "Executing test capture for 5 seconds…"
         "${test_cmd[@]}" && ok "Dry-run test successful!" || warn "Dry-run test failed (exit code: $?)"
-        
+
         if [[ "${COPT_IS_STREAMING:-0}" -eq 1 && -f "${COPT_OUTPUT}" ]]; then
             local size=$(stat --printf='%s' "${COPT_OUTPUT}" 2>/dev/null || echo 0)
             ok "Test output: ${COPT_OUTPUT} ($(numfmt --to=iec "$size" 2>/dev/null || echo "${size} bytes"))"
             info "Review output with: ffplay ${COPT_OUTPUT}"
         fi
-        
+
         exit 0
     fi
 

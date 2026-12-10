@@ -39,7 +39,7 @@ build_ffmpeg_cmd() {
             vf+=",scale_vaapi=${COPT_OUT_W}:${COPT_OUT_H}:${COPT_PIXEL_FMT}"
             cmd+=(-vf "$vf")
             cmd+=(-c:v hevc_vaapi -qp "$COPT_QUALITY")
-            
+
             # Add bitrate control if specified (streaming)
             if [[ -n "${COPT_BITRATE_VIDEO:-}" ]]; then
                 cmd+=(-b:v "$COPT_BITRATE_VIDEO" -maxrate "$COPT_BITRATE_VIDEO")
@@ -53,7 +53,7 @@ build_ffmpeg_cmd() {
             vf+=",scale_cuda=${COPT_OUT_W}:${COPT_OUT_H}:${COPT_PIXEL_FMT}"
             cmd+=(-vf "$vf")
             cmd+=(-c:v hevc_nvenc -preset p4 -qp "$COPT_QUALITY" -bf 0)
-            
+
             # Add bitrate control if specified
             if [[ -n "${COPT_BITRATE_VIDEO:-}" ]]; then
                 cmd+=(-b:v "$COPT_BITRATE_VIDEO" -maxrate "$COPT_BITRATE_VIDEO")
@@ -65,17 +65,17 @@ build_ffmpeg_cmd() {
             # HEVC for HDR (NVENC or VAAPI)
             local encoders
             encoders=$("$ffmpeg_bin" -hide_banner -encoders 2>/dev/null || true)
-            
+
             if echo "$encoders" | grep -q hevc_nvenc; then
                 local vf="hwmap=derive_device=cuda"
                 vf+=",crop=x=${COPT_CROP_X}:y=${COPT_CROP_Y}:w=${cw}:h=${ch}"
                 vf+=",scale_cuda=${COPT_OUT_W}:${COPT_OUT_H}:${COPT_PIXEL_FMT}"
                 cmd+=(-vf "$vf")
                 cmd+=(-c:v hevc_nvenc -preset p4 -qp "$COPT_QUALITY" -profile:v main10)
-                
+
                 # RTX-optimised encoding settings
                 cmd+=(-rc vbr -surfaces 32 -b_ref_mode each -aq-strength 15 -rc-lookahead 32)
-                
+
                 # HDR metadata
                 if [[ -n "${COPT_COLORSPACE:-}" ]]; then
                     cmd+=(-colorspace "${COPT_COLORSPACE}")
@@ -89,7 +89,7 @@ build_ffmpeg_cmd() {
                 vf+=",scale_vaapi=${COPT_OUT_W}:${COPT_OUT_H}:${COPT_PIXEL_FMT}"
                 cmd+=(-vf "$vf")
                 cmd+=(-c:v hevc_vaapi -qp "$COPT_QUALITY")
-                
+
                 # HDR metadata for VAAPI
                 if [[ -n "${COPT_COLORSPACE:-}" ]]; then
                     cmd+=(-colorspace "${COPT_COLORSPACE}")
@@ -99,7 +99,7 @@ build_ffmpeg_cmd() {
             else
                 die "HEVC encoder not available. Install FFmpeg with hevc_nvenc or hevc_vaapi support."
             fi
-            
+
             # Add bitrate control
             if [[ -n "${COPT_BITRATE_VIDEO:-}" ]]; then
                 cmd+=(-b:v "$COPT_BITRATE_VIDEO" -maxrate "$COPT_BITRATE_VIDEO")
@@ -114,7 +114,7 @@ build_ffmpeg_cmd() {
             vf+=",scale=${COPT_OUT_W}:${COPT_OUT_H}"
             cmd+=(-vf "$vf")
             cmd+=(-c:v libx264 -preset fast -crf "$COPT_QUALITY" -pix_fmt yuv420p)
-            
+
             # Add bitrate control if specified
             if [[ -n "${COPT_BITRATE_VIDEO:-}" ]]; then
                 cmd+=(-b:v "$COPT_BITRATE_VIDEO" -maxrate "$COPT_BITRATE_VIDEO")
@@ -128,7 +128,7 @@ build_ffmpeg_cmd() {
             vf+=",scale=${COPT_OUT_W}:${COPT_OUT_H}"
             cmd+=(-vf "$vf")
             cmd+=(-c:v libx265 -preset fast -crf "$COPT_QUALITY" -pix_fmt yuv420p)
-            
+
             # Add bitrate control if specified
             if [[ -n "${COPT_BITRATE_VIDEO:-}" ]]; then
                 cmd+=(-b:v "$COPT_BITRATE_VIDEO" -maxrate "$COPT_BITRATE_VIDEO")
@@ -168,8 +168,8 @@ build_ffmpeg_cmd() {
                     cmd+=(-b:a 192k)
                 fi
                 ;;
-            copy)  cmd+=(-c:a copy) ;;
-            *)     die "Unknown audio codec: $COPT_AUDIO_CODEC" ;;
+            copy) cmd+=(-c:a copy) ;;
+            *) die "Unknown audio codec: $COPT_AUDIO_CODEC" ;;
         esac
     fi
 
@@ -179,7 +179,7 @@ build_ffmpeg_cmd() {
         local main_fmt=""
         case "${COPT_STREAM_TYPE:-}" in
             rtmp) main_fmt="flv" ;;
-            hls)  main_fmt="hls:method=PUT:hls_time=2:hls_list_size=6:hls_flags=delete_segments+omit_endlist+independent_segments" ;;
+            hls) main_fmt="hls:method=PUT:hls_time=2:hls_list_size=6:hls_flags=delete_segments+omit_endlist+independent_segments" ;;
         esac
         local preview_fmt="${COPT_PREVIEW_FORMAT:-mpegts}"
         local tee_outputs=""
@@ -262,8 +262,8 @@ build_ffmpeg_usb_cmd() {
     local logo_filter=""
     if [[ "${COPT_LOGO_DETECT:-0}" -eq 1 && -n "${COPT_LOGO_COORDS:-}" ]]; then
         local x y w h
-        IFS=: read -r x y w h <<< "$COPT_LOGO_COORDS"
-        
+        IFS=: read -r x y w h <<<"$COPT_LOGO_COORDS"
+
         case "${COPT_LOGO_METHOD:-drawbox}" in
             drawbox)
                 # Black box over logo (simple, clean)
@@ -363,7 +363,7 @@ build_ffmpeg_usb_cmd() {
                 cmd+=(-vf "$hdr_vf")
 
                 cmd+=(-c:v hevc_nvenc)
-                cmd+=(-pix_fmt "${COPT_PIXEL_FMT:-p010le}")  # nv12/p010 → p010le internal conversion
+                cmd+=(-pix_fmt "${COPT_PIXEL_FMT:-p010le}") # nv12/p010 → p010le internal conversion
                 cmd+=(-preset "${COPT_NVENC_PRESET:-p4}")
                 cmd+=(-tune "${COPT_NVENC_TUNE:-ll}")
                 cmd+=(-profile:v main10)
@@ -414,7 +414,7 @@ build_ffmpeg_usb_cmd() {
                 cmd+=(-b:a "${COPT_BITRATE_AUDIO:-192k}")
                 ;;
             copy) cmd+=(-c:a copy) ;;
-            *)    die "Unknown audio codec: $COPT_AUDIO_CODEC" ;;
+            *) die "Unknown audio codec: $COPT_AUDIO_CODEC" ;;
         esac
     fi
 
@@ -424,10 +424,10 @@ build_ffmpeg_usb_cmd() {
     if [[ "${COPT_STREAM_TYPE:-}" == "hls" ]]; then
         # Create local HLS output directory
         mkdir -p /tmp/hls
-        
+
         # Write to local disk (no network blocking on encoder)
         local hls_output="/tmp/hls/stream.m3u8"
-        
+
         if [[ -n "${COPT_PREVIEW_OUTPUT:-}" && "${COPT_IS_STREAMING:-0}" -eq 1 && "${DRY_RUN:-0}" -eq 0 ]]; then
             # With preview: use tee to split streams
             local preview_fmt="${COPT_PREVIEW_FORMAT:-mpegts}"
