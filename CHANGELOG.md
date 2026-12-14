@@ -1,11 +1,17 @@
 
-## [0.1.1] - 2026-11-16
+## [0.1.1] - 2026-12-14 (re-release)
 
 ### Fixed
+- apply ShellCheck, shfmt and CodeQL remediation
 - -f can't evaluate a glob; expand with compgen -G and exit 0 if any match exists
 - apply automated ShellCheck and CodeQL remediation
 
 ### Changed
+- chore(dc-init): load workflows,actions,docs
+- chore(workflows): update source-resolved action dependencies
+- chore: pin modules + adapt containerfile examples, readme 3
+- chore: adapt containerfile examples 2
+- chore: adapt containerfile examples and README file state
 - chore: humanise hard-wrapped comments and prose
 - chore(dc-init): update workflows,actions,docs
 - chore(devcontainer): remove examples
